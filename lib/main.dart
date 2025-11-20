@@ -45,92 +45,99 @@ class DateSuggesterScreen extends StatefulWidget {
   State<DateSuggesterScreen> createState() => _DateSuggesterScreenState();
 }
 
-class _DateSuggesterScreenState extends State<DateSuggesterScreen>
-    with SingleTickerProviderStateMixin {
-  // This list is now initialized empty and populated asynchronously from the JSON file.
+class _DateSuggesterScreenState extends State<DateSuggesterScreen> {
+  // Data State
   List<String> _dateIdeas = [];
-  bool _isLoading = true; // State flag to track if data is still loading
+  bool _isLoading = true;
 
-  String _currentIdea = 'Loading ideas...'; // Initial message
+  // UI State
+  String _currentIdea = 'Loading ideas...';
+  bool _isScratchable = false; // Tracks if a card is currently scratchable
 
-  // Animation controller for the custom button press feedback
-  late AnimationController _buttonController;
-
-  // --- New Method: Asynchronously loads data from the assets/date_ideas.json file ---
+  // --- Asynchronously loads data from the assets/date_ideas.json file ---
   Future<void> _loadDateIdeas() async {
     try {
-      // 1. Load the JSON file content as a single string
       final String response =
           await rootBundle.loadString('assets/date_ideas.json');
-
-      // 2. Decode the JSON string into a Map
       final data = json.decode(response);
 
       setState(() {
-        // 3. Extract the list of strings from the 'ideas' key
         _dateIdeas = List<String>.from(data['ideas']);
-
-        // Set the initial message only if the list is successfully loaded
-        _currentIdea = 'Tap the button for your next date night!';
+        _currentIdea = 'Tap "Get New Card" to begin!';
         _isLoading = false;
+        _isScratchable = false; // No scratch card initially
       });
     } catch (e) {
-      // Handle error during loading (e.g., file not found or corrupted JSON)
       setState(() {
         _currentIdea = 'Error loading ideas. Check pubspec.yaml!';
         _isLoading = false;
+        _isScratchable = false;
       });
-      // Print the error for debugging purposes
       print('Error loading date ideas: $e');
     }
   }
-  // ----------------------------------------------------------------------------------
 
   @override
   void initState() {
     super.initState();
-    // Start loading data immediately when the widget is created
     _loadDateIdeas();
-
-    _buttonController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 150), // Quick animation duration
-      lowerBound: 0.9, // Scale down to 90%
-      upperBound: 1.0, // Scale back to 100%
-    );
-    _buttonController.value = 1.0; // Initialize at full size
   }
 
-  @override
-  void dispose() {
-    _buttonController.dispose();
-    super.dispose();
-  }
-
-  // Function to select a new, unique date idea.
+  // Function to select a new, unique date idea and prepare the card for scratching.
   void _getNewDateIdea() {
-    // Safety check: Don't run if the list is empty or still loading
-    if (_dateIdeas.isEmpty) return;
-
-    // Start the button press animation
-    _buttonController.reverse().then((_) => _buttonController.forward());
+    if (_dateIdeas.isEmpty || _isLoading) return;
 
     // Logic to select a new idea, ensuring it's not the same as the current one.
+    String newIdea;
+    do {
+      newIdea = _dateIdeas[Random().nextInt(_dateIdeas.length)];
+    } while (newIdea == _currentIdea && _dateIdeas.length > 1);
+
     setState(() {
-      String newIdea;
-      do {
-        newIdea = _dateIdeas[Random().nextInt(_dateIdeas.length)];
-      } while (newIdea == _currentIdea && _dateIdeas.length > 1);
       _currentIdea = newIdea;
+      _isScratchable = true; // Show the scratch card!
     });
+  }
+
+  void _handleScratchEnd() {
+    // Scratch end logic placeholder
   }
 
   @override
   Widget build(BuildContext context) {
     final Color accentColor = Theme.of(context).colorScheme.secondary;
-
-    // Check if the app is ready to suggest dates (data loaded and list is not empty)
     final bool isReady = !_isLoading && _dateIdeas.isNotEmpty;
+
+    // The main widget to be displayed in the center.
+    Widget centerWidget;
+
+    if (_isScratchable) {
+      // Display the scratch card hiding the new idea
+      centerWidget = ScratchCard(
+        // ValueKey ensures the widget is completely rebuilt (resetting scratch points)
+        // whenever the _currentIdea changes.
+        key: ValueKey<String>('ScratchCard-${_currentIdea}'),
+        hiddenText: _currentIdea,
+        onScratchEnd: _handleScratchEnd,
+        accentColor: accentColor,
+      );
+    } else {
+      // Display the initial/error message or the previous idea's text
+      centerWidget = Text(
+        _currentIdea,
+        key: ValueKey<String>(_currentIdea),
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 28,
+          fontWeight: FontWeight.w300,
+          color: Colors.white,
+          fontStyle:
+              _currentIdea.contains('Tap') || _currentIdea.contains('Error')
+                  ? FontStyle.italic
+                  : FontStyle.normal,
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.primary,
@@ -153,10 +160,12 @@ class _DateSuggesterScreenState extends State<DateSuggesterScreen>
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Find inspiration for a perfect evening.',
+                  Text(
+                    _isScratchable
+                        ? 'Scratch the card below to reveal your destiny!'
+                        : 'Click below to generate a new card.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 16,
                       color: Colors.white54,
                     ),
@@ -164,17 +173,14 @@ class _DateSuggesterScreenState extends State<DateSuggesterScreen>
                 ],
               ),
 
-              // --- Date Idea Display (with Smooth Transition) ---
+              // --- Date Idea Display Area ---
               SizedBox(
-                height:
-                    150, // Fixed height to prevent layout shifts during transition
+                height: 150,
                 child: Center(
                   child: AnimatedSwitcher(
-                    duration: const Duration(
-                        milliseconds: 600), // Slower duration for elegance
+                    duration: const Duration(milliseconds: 600),
                     transitionBuilder:
                         (Widget child, Animation<double> animation) {
-                      // Custom transition: combines Scale and Fade
                       return ScaleTransition(
                         scale: animation,
                         child: FadeTransition(
@@ -183,47 +189,29 @@ class _DateSuggesterScreenState extends State<DateSuggesterScreen>
                         ),
                       );
                     },
-                    child: Text(
-                      _currentIdea,
-                      // The 'key' is crucial for AnimatedSwitcher to recognize the text has changed.
-                      key: ValueKey<String>(_currentIdea),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w300,
-                        color: Colors.white,
-                        fontStyle: _currentIdea.contains('Tap the button') ||
-                                _currentIdea.contains('Loading')
-                            ? FontStyle.italic
-                            : FontStyle.normal,
-                      ),
-                    ),
+                    child: centerWidget,
                   ),
                 ),
               ),
 
-              // --- Huge Beautiful Button ---
-              ScaleTransition(
-                scale: _buttonController, // Applies the animated scale effect
-                child: GestureDetector(
-                  // Only allow tapping if the app is ready (isReady = true)
-                  onTap: isReady ? _getNewDateIdea : null,
-                  // Custom styled button using a Material widget for elevation and shape
-                  child: Material(
-                    // Change color and elevation slightly when not ready to indicate disabled state
-                    color: isReady ? accentColor : accentColor.withOpacity(0.4),
-                    elevation: isReady ? 10.0 : 2.0,
-                    borderRadius: BorderRadius.circular(24.0),
-                    child: SizedBox(
-                      height: 100, // Large tap target
-                      child: Center(
-                        child: Text(
-                          isReady ? 'Suggest a Date!' : 'Loading...',
-                          style: TextStyle(
-                            color: isReady ? Colors.black87 : Colors.black45,
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                          ),
+              // --- "Get New Card" Button ---
+              GestureDetector(
+                // FIX: Removed "!_isScratchable" check. Button is now active whenever data is ready.
+                onTap: isReady ? _getNewDateIdea : null,
+                child: Material(
+                  // FIX: Removed "!_isScratchable" check for styling as well.
+                  color: isReady ? accentColor : accentColor.withOpacity(0.2),
+                  elevation: isReady ? 10.0 : 0.0,
+                  borderRadius: BorderRadius.circular(24.0),
+                  child: SizedBox(
+                    height: 100,
+                    child: Center(
+                      child: Text(
+                        _isLoading ? 'Loading...' : 'Get New Card',
+                        style: TextStyle(
+                          color: isReady ? Colors.black87 : Colors.white30,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
@@ -235,5 +223,157 @@ class _DateSuggesterScreenState extends State<DateSuggesterScreen>
         ),
       ),
     );
+  }
+}
+
+// =========================================================================
+// CUSTOM SCRATCH CARD WIDGET
+// =========================================================================
+
+class ScratchCard extends StatefulWidget {
+  final String hiddenText;
+  final VoidCallback onScratchEnd;
+  final Color accentColor;
+
+  const ScratchCard({
+    required super.key,
+    required this.hiddenText,
+    required this.onScratchEnd,
+    required this.accentColor,
+  });
+
+  @override
+  State<ScratchCard> createState() => _ScratchCardState();
+}
+
+class _ScratchCardState extends State<ScratchCard> {
+  // Stores the points where the user has scratched.
+  List<Offset?> _scratchPoints = [];
+
+  // Helper to add point from details
+  void _addPoint(Offset globalPosition) {
+    final RenderBox? box = context.findRenderObject() as RenderBox?;
+    if (box != null) {
+      final Offset localPosition = box.globalToLocal(globalPosition);
+      setState(() {
+        // Create a NEW list instance so CustomPainter detects the change
+        _scratchPoints = List.from(_scratchPoints)..add(localPosition);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      elevation: 10.0,
+      borderRadius: BorderRadius.circular(24.0),
+      clipBehavior: Clip.hardEdge,
+      color: Colors.blueGrey[800],
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanDown: (details) => _addPoint(details.globalPosition),
+        onPanStart: (details) => _addPoint(details.globalPosition),
+        onPanUpdate: (details) => _addPoint(details.globalPosition),
+        onPanEnd: (details) {
+          setState(() {
+            _scratchPoints = List.from(_scratchPoints)..add(null);
+          });
+          widget.onScratchEnd();
+        },
+        child: SizedBox(
+          width: double.infinity,
+          height: 150,
+          child: CustomPaint(
+            painter: ScratchPainter(
+              scratchPoints: _scratchPoints,
+              hiddenText: widget.hiddenText,
+              coverColor: widget.accentColor,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// =========================================================================
+// CUSTOM PAINTER FOR THE SCRATCH EFFECT
+// =========================================================================
+
+class ScratchPainter extends CustomPainter {
+  final List<Offset?> scratchPoints;
+  final String hiddenText;
+  final Color coverColor;
+
+  static const double scratchRadius = 40.0;
+
+  ScratchPainter({
+    required this.scratchPoints,
+    required this.hiddenText,
+    required this.coverColor,
+  });
+
+  void _drawCenteredText(Canvas canvas, Size size, String text, TextStyle style,
+      {Color? color}) {
+    final textSpan = TextSpan(
+      text: text,
+      style: color != null ? style.copyWith(color: color) : style,
+    );
+    final textPainter = TextPainter(
+      text: textSpan,
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+    );
+    final double textMaxWidth = size.width - 40;
+    textPainter.layout(minWidth: 0, maxWidth: textMaxWidth);
+
+    final offset = Offset(
+      (size.width - textPainter.width) / 2,
+      (size.height - textPainter.height) / 2,
+    );
+    textPainter.paint(canvas, offset);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // --- 1. Draw the Hidden Text ---
+    _drawCenteredText(canvas, size, hiddenText,
+        const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+        color: Colors.white);
+
+    // --- 2. Save a Layer ---
+    canvas.saveLayer(Rect.fromLTWH(0, 0, size.width, size.height), Paint());
+
+    // --- 3. Draw the Cover ---
+    Paint coverPaint = Paint()..color = coverColor;
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), coverPaint);
+
+    // --- 4. Draw Guiding Text ---
+    _drawCenteredText(
+        canvas,
+        size,
+        'SCRATCH ME!',
+        const TextStyle(
+            fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 2),
+        color: Colors.black.withOpacity(0.6));
+
+    // --- 5. Draw Eraser Circles ---
+    Paint eraserPaint = Paint()
+      ..blendMode = BlendMode.clear
+      ..style = PaintingStyle.fill;
+
+    for (var point in scratchPoints) {
+      if (point != null) {
+        canvas.drawCircle(point, scratchRadius, eraserPaint);
+      }
+    }
+
+    // --- 6. Restore Layer ---
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant ScratchPainter oldDelegate) {
+    return true;
   }
 }
