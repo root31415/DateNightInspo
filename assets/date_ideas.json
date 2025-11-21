@@ -1,14 +1,44 @@
 {
   "ideas": [
-    "Cook a complicated dish together (and try not to burn it!)",
-    "Visit a local museum or art gallery you've never been to.",
-    "Have a themed movie night with homemade snacks.",
-    "Go stargazing away from the city lights.",
-    "Build a blanket fort and play board games inside it.",
-    "Try out a new, unusual fitness class together (e.g., aerial yoga).",
-    "Write a bucket list for the next year and plan the first item.",
-    "Have a coffee shop crawl, trying the signature drink at three places.",
-    "Volunteer together for a local cause.",
-    "Take a road trip to the nearest town you've never visited."
+    {
+      "en": "Cook a complicated dish together (and try not to burn it!)",
+      "fa": "با هم یه غذای پیچیده بپزید (و سعی کنید نسوزونیدش!)"
+    },
+    {
+      "en": "Visit a local museum or art gallery you've never been to.",
+      "fa": "از یه موزه یا گالری هنری محلی که تا حالا نرفتید بازدید کنید."
+    },
+    {
+      "en": "Have a themed movie night with homemade snacks.",
+      "fa": "یه شب فیلم با تم خاص و خوراکی‌های خونگی داشته باشید."
+    },
+    {
+      "en": "Go stargazing away from the city lights.",
+      "fa": "برید خارج از شهر و دور از نورهای مزاحم، ستاره‌ها رو تماشا کنید."
+    },
+    {
+      "en": "Build a blanket fort and play board games inside it.",
+      "fa": "با پتو یه قلعه بسازید و توش بازی فکری کنید."
+    },
+    {
+      "en": "Try out a new, unusual fitness class together (e.g., aerial yoga).",
+      "fa": "یه کلاس ورزشی جدید و عجیب رو با هم امتحان کنید (مثلاً یوگا هوایی)."
+    },
+    {
+      "en": "Write a bucket list for the next year and plan the first item.",
+      "fa": "یه لیست آرزوها برای سال آینده بنویسید و برای اولیش برنامه‌ریزی کنید."
+    },
+    {
+      "en": "Have a coffee shop crawl, trying the signature drink at three places.",
+      "fa": "تور کافه‌گردی بذارید و نوشیدنی مخصوص سه تا کافه رو امتحان کنید."
+    },
+    {
+      "en": "Volunteer together for a local cause.",
+      "fa": "با هم برای یه خیریه یا هدف محلی داوطلب بشید."
+    },
+    {
+      "en": "Take a road trip to the nearest town you've never visited.",
+      "fa": "یه سفر جاده‌ای به نزدیک‌ترین شهری که تا حالا نرفتید برید."
+    }
   ]
 }
